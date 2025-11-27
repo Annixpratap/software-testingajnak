@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SE Exam Prep Engine (Full)</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #64748b;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --success: #22c55e;
+            --error: #ef4444;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            height: 100%;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .module-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .module-btn {
+            width: 100%;
+            padding: 1rem;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--secondary);
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .module-btn:hover {
+            background: #f1f5f9;
+            color: var(--primary);
+        }
+
+        .module-btn.active {
+            background: #eff6ff;
+            color: var(--primary);
+            border-color: #bfdbfe;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .quiz-card {
+            background: var(--card);
+            padding: 3rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+            display: none; /* Hidden by default */
+            height: 90%;
+            overflow-y: auto;
+        }
+
+        .quiz-card.active {
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            padding: 1rem 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 0.5rem;
+            background: white;
+            cursor: pointer;
+            font-size: 1.1rem;
+            text-align: left;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            border-color: var(--primary);
+            background: #f8fafc;
+        }
+
+        .option-btn.selected {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .option-btn.incorrect {
+            border-color: var(--error);
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .explanation {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f1f5f9;
+            border-radius: 0.5rem;
+            border-left: 5px solid var(--primary);
+            display: none;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .explanation.show {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .next-btn {
+            margin-top: 2rem;
+            padding: 1rem 3rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            align-self: flex-end;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .welcome-screen {
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .score-pill {
+            background: #e2e8f0;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Code block styling */
+        code {
+            font-family: 'Consolas', monospace;
+            background: #e2e8f0;
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-graduation-cap"></i>
+            ExamPrep Pro
+        </div>
+        <ul class="module-list" id="moduleList">
+            <!-- Populated by JS -->
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <div id="welcomeScreen" class="welcome-screen">
+            <h1><i class="fa-solid fa-book-open"></i> Select a Module</h1>
+            <p style="color: var(--secondary); margin-top: 1rem; font-size: 1.2rem;">
+                Each module contains extensive questions covering every detail of the lectures.
+                <br>Questions are randomized.
+            </p>
+        </div>
+
+        <div id="quizCard" class="quiz-card">
+            <div class="question-header">
+                <span id="moduleName">Module</span>
+                <span id="progressText">Question 1/50</span>
+            </div>
+            <div class="question-text" id="questionText"></div>
+            <div class="options-grid" id="optionsGrid"></div>
+            <div class="explanation" id="explanation">
+                <strong style="display:block; margin-bottom:0.5rem; color:var(--primary);">Explanation</strong>
+                <span id="explanationText"></span>
+            </div>
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Question <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // DATA STORE
+        // ==========================================
+        // This database contains ~40-50 questions per module based on the specific lecture details provided.
+        const database = {
+            "refactoring": {
+                title: "Refactoring & Smells",
+                icon: "fa-code",
+                questions: [
+                    { q: "Refactoring definition: 'A change made to the internal structure of software to make it easier to understand and cheaper to modify without changing its...'", options: ["Performance", "Observable behavior", "Source code length", "Compilation time"], answer: 1, explanation: "Strict definition: observable behavior must remain unchanged." },
+                    { q: "Which of the following is NOT a reason to refactor?", options: ["Improves design", "Helps find bugs", "Helps program faster", "Adds new features"], answer: 3, explanation: "Refactoring is strictly about restructuring, not adding features." },
+                    { q: "Who said 'If it stinks, change it' regarding code smells?", options: ["Martin Fowler", "Kent Beck", "Grandma Beck", "Michael Feathers"], answer: 2, explanation: "Lecture quote: 'Grandma Beck, discussing child-rearing philosophy'." },
+                    { q: "Code Smell: 'Long Function'. What is the modern view on function call overhead?", options: ["It is significant, avoid short functions.", "Modern languages remove call overhead, no excuse for long functions.", "It depends on the OS.", "Only strictly necessary in C++."], answer: 1, explanation: "Modern compilers/languages optimize call overhead, so performance is rarely an excuse for long functions." },
+                    { q: "What is the 'Rule of Thumb' for Long Functions?", options: ["If > 10 lines, extract.", "If > 50 lines, extract.", "When you feel like adding a comment -> Extract Function.", "When it uses more than 3 variables."], answer: 2, explanation: "The need to comment usually indicates a block of code does something specific that should be a named function." },
+                    { q: "Code Smell: 'Duplicate Code'. What is the main risk?", options: ["Increases compilation time.", "Every copy must be checked when modifying, leading to missed updates/bugs.", "Uses too much RAM.", "Hard to read."], answer: 1, explanation: "Duplication means if you fix a bug in one copy, you might miss the others." },
+                    { q: "Code Smell: 'Divergent Change' is when:", options: ["One module changes for different reasons (e.g. DB vs Finance).", "One change touches many modules.", "Two modules change at the same time.", "The code never changes."], answer: 0, explanation: "Divergent Change = One class modified for multiple unrelated reasons (SRP violation)." },
+                    { q: "Code Smell: 'Shotgun Surgery' is when:", options: ["One module changes for different reasons.", "Every change requires many small edits across multiple classes.", "You delete code randomly.", "Code is dead."], answer: 1, explanation: "Shotgun Surgery = One requirement change blasts holes (edits) across many files." },
+                    { q: "Comments are often described as:", options: ["Essential documentation.", "Deodorant for bad code.", "Compiler directives.", "Best practice."], answer: 1, explanation: "Heavy comments often signal underlying bad smells. Refactoring often eliminates the need for them." },
+                    { q: "Refactoring Technique: 'Extract Function'. What is the motivation?", options: ["Reduce code size.", "Separate intent (name) from implementation (body).", "Increase performance.", "Reduce stack depth."], answer: 1, explanation: "Good naming reduces the need to read the body." },
+                    { q: "Refactoring Technique: 'Inline Function'. When to use?", options: ["When function is long.", "When function body is just as clear as its name or delegation is excessive.", "Always.", "Never."], answer: 1, explanation: "Indirection is only good if it adds clarity. If the function body is `return a > 5` and name is `isGreaterThanFive`, just inline it." },
+                    { q: "Refactoring Technique: 'Slide Statements'. What does it do?", options: ["Moves code to a new file.", "Moves related statements together so intent is clearer.", "Deletes statements.", "Optimizes loops."], answer: 1, explanation: "Grouping related logic is often a preparatory step for Extract Function." },
+                    { q: "Refactoring Technique: 'Replace Temp with Query'. Why?", options: ["Temps run slower.", "Temps lock code into a local scope, making extraction harder.", "Queries are faster.", "Temps use stack memory."], answer: 1, explanation: "Temps make Extract Function harder because you have to pass them as parameters. Queries remove this dependency." },
+                    { q: "Refactoring Technique: 'Split Loop'. Motivation?", options: ["Loops are slow.", "One loop doing multiple things is hard to modify/understand.", "Compilers cannot optimize single loops.", "To increase lines of code."], answer: 1, explanation: "Separate loops for separate tasks (e.g. one for average age, one for total salary) improves clarity." },
+                    { q: "Refactoring Technique: 'Split Phase'. How does it work?", options: ["Splits code into files.", "Separates logic into sequential phases (e.g. Parse -> Process) with intermediate data.", "Splits a class into two.", "Splits a string."], answer: 1, explanation: "It usually involves extracting the second phase, creating an intermediate data structure, and then extracting the first phase." },
+                    { q: "Refactoring Technique: 'Move Function'. When to use?", options: ["When a function is too long.", "When a function depends more on another module's data than its own.", "When you want to rename it.", "When it uses static variables."], answer: 1, explanation: "This fixes Feature Envy. Move the function to where its data lives." },
+                    { q: "Refactoring Technique: 'Replace Conditional with Polymorphism'. Target?", options: ["Complex switch statements based on type codes.", "Simple if statements.", "For loops.", "While loops."], answer: 0, explanation: "Switching on type (e.g. BirdType) is better handled by subclasses (European, African, Norwegian) overriding a method." },
+                    { q: "Refactoring Technique: 'Replace Type Code with Subclasses'. Example?", options: ["Replacing `int type` with `class Engineer : Employee`.", "Replacing `int` with `float`.", "Replacing `class` with `struct`.", "Replacing `string` with `enum`."], answer: 0, explanation: "Instead of `Employee(type=ENGINEER)`, use `new Engineer()`." },
+                    { q: "In 'Split Loop', what is a common concern that is usually negligible?", options: ["Code readability.", "Performance optimization.", "Compiler errors.", "Memory leaks."], answer: 1, explanation: "Looping twice is technically slower, but usually negligible compared to the maintainability gain." },
+                    { q: "Which principle suggests 'Small functions live longer'?", options: ["SRP", "DRY", "YAGNI", "KISS"], answer: 0, explanation: "Single Responsibility Principle helps keep functions small and focused." },
+                    { q: "What is the 'semantic distance' mentioned in Long Function?", options: ["Distance between files.", "Distance between Intent (what) and Implementation (how).", "Distance between variables.", "Line count."], answer: 1, explanation: "Long functions force you to read 'how' to understand 'what'. Good naming bridges this gap." },
+                    { q: "If you have related code scattered across a function, which refactoring brings them together?", options: ["Slide Statements", "Extract Method", "Inline Temp", "Move Method"], answer: 0, explanation: "Slide statements moves lines up/down to group them." },
+                    { q: "Which refactoring is often a prerequisite for 'Extract Function'?", options: ["Inline Function", "Slide Statements", "Replace Conditional", "Remove Parameter"], answer: 1, explanation: "You slide statements together to form a contiguous block, then extract that block." },
+                    { q: "When replacing a Temp with Query, the temp variable is replaced by:", options: ["A constant.", "A method call.", "A global variable.", "A static variable."], answer: 1, explanation: "`basePrice` becomes `getBasePrice()`." },
+                    { q: "Split Phase: Step 1 is usually?", options: ["Extract second phase.", "Extract first phase.", "Create data structure.", "Delete code."], answer: 0, explanation: "Mechanics: Extract second phase, Add intermediate data structure, Extract first phase." },
+                    { q: "Feature Envy is a sign you need:", options: ["Extract Function", "Move Function", "Inline Function", "Split Loop"], answer: 1, explanation: "If a function is envious of another class's data, move it there." },
+                    { q: "Polymorphism replaces conditionals by using:", options: ["Interfaces/Inheritance", "Pointers", "Templates", "Macros"], answer: 0, explanation: "Base class defines the contract, subclasses implement specific behaviors." },
+                    { q: "In 'Replace Type Code with Subclasses', how do you typically instantiate the classes?", options: ["Directly", "Using a Factory Method", "Using malloc", "Using templates"], answer: 1, explanation: "Factories help hide the specific subclass creation logic based on input." },
+                    { q: "Refactoring improves design, which often leads to:", options: ["More bugs.", "Programming faster in the long run.", "Slower compilation.", "More comments."], answer: 1, explanation: "Better design makes modification cheaper and faster." },
+                    { q: "If a change requires you to look at 5 different classes to make small edits, you are suffering from:", options: ["Divergent Change", "Shotgun Surgery", "Long Method", "Large Class"], answer: 1, explanation: "Scattered edits = Shotgun." },
+                    { q: "If a single class is modified when the DB changes AND when the UI changes, it suffers from:", options: ["Divergent Change", "Shotgun Surgery", "Feature Envy", "Data Clumps"], answer: 0, explanation: "Changing for multiple reasons = Divergent." },
+                    { q: "Which smell is the opposite of Shotgun Surgery?", options: ["Divergent Change", "Long Method", "Feature Envy", "Primitive Obsession"], answer: 0, explanation: "Divergent Change (1 class, many changes) vs Shotgun Surgery (1 change, many classes)." },
+                    { q: "When is 'Indirection' (creating functions) bad?", options: ["When it adds clarity.", "When it supports subclassing.", "When it needlessly complicates logic without adding value.", "When it reduces duplication."], answer: 2, explanation: "This is when you use 'Inline Function'." },
+                    { q: "What is the 'Intermediate Data Structure' used for in Split Phase?", options: ["To store database records.", "To pass data from Phase 1 to Phase 2.", "To log errors.", "To cache results."], answer: 1, explanation: "It decouples the two phases." },
+                    { q: "Refactoring should change:", options: ["Observable behavior.", "Internal structure.", "Both.", "Neither."], answer: 1, explanation: "Only internal structure." },
+                    { q: "To effectively refactor, you need:", options: ["A fast computer.", "Solid automated tests.", "A team of 10.", "Permission from management."], answer: 1, explanation: "Tests ensure you don't break observable behavior." },
+                    { q: "Code Smell: 'Data Clumps'. Fix?", options: ["Extract Class", "Inline Class", "Move Method", "Rename Variable"], answer: 0, explanation: "If 3 parameters always appear together, make them a class/struct." },
+                    { q: "Primitive Obsession involves:", options: ["Using `int` for phone numbers.", "Using `class` for everything.", "Obsessing over performance.", "Using assembly."], answer: 0, explanation: "Overusing primitives instead of small objects (e.g., Currency, PhoneNumber)." },
+                    { q: "Refactoring is a process of:", options: ["One big change.", "Many small steps.", "Rewriting from scratch.", "Debugging."], answer: 1, explanation: "A series of small refactorings." },
+                    { q: "If code is hard to read, it is:", options: ["Clever.", "A liability.", "Secure.", "Optimized."], answer: 1, explanation: "Code is read more often than written." },
+                    { q: "Semantic distance refers to:", options: ["Bytes between instructions.", "Gap between what code does and how it does it.", "Network latency.", "Compiler passes."], answer: 1, explanation: "Refactoring aims to reduce this gap." },
+                    { q: "Good naming allows you to:", options: ["Skip reading the function body.", "Write fewer tests.", "Compile faster.", "Use fewer variables."], answer: 0, explanation: "If the name tells you what it does, you don't need to check the implementation." },
+                    { q: "When should you NOT refactor?", options: ["When code is messy.", "When you need to add a feature.", "When you are close to a deadline and don't have tests.", "When you are fixing a bug."], answer: 2, explanation: "Refactoring without tests or under tight pressure is risky." },
+                    { q: "Inline Function is appropriate when:", options: ["The function is recursive.", "The function is polymorphic.", "The function delegates to another and adds no value.", "The function is 100 lines long."], answer: 2, explanation: "Useless delegation." },
+                    { q: "A 'Temp' variable usually holds:", options: ["A global state.", "The result of an intermediate calculation.", "A database connection.", "A user input."], answer: 1, explanation: "Replacing it with a query function recalculates it (or caches it) cleanly." }
+                ]
+            },
+            "gtest": {
+                title: "Google Test & Mock",
+                icon: "fa-vial",
+                questions: [
+                    { q: "Which GTest macro generates a FATAL failure?", options: ["EXPECT_EQ", "ASSERT_EQ", "CHECK_EQ", "VERIFY_EQ"], answer: 1, explanation: "ASSERT_* aborts the current function." },
+                    { q: "Which GTest macro generates a NON-FATAL failure?", options: ["EXPECT_EQ", "ASSERT_EQ", "FATAL_EQ", "STOP_EQ"], answer: 0, explanation: "EXPECT_* reports failure but continues execution." },
+                    { q: "To compare two C-style strings (`char*`), use:", options: ["EXPECT_EQ", "EXPECT_STREQ", "EXPECT_STR", "EXPECT_SAME"], answer: 1, explanation: "`EXPECT_EQ` compares pointers. `EXPECT_STREQ` compares content." },
+                    { q: "To compare floating point numbers, use:", options: ["EXPECT_EQ", "EXPECT_FLOAT_EQ", "EXPECT_IS_CLOSE", "EXPECT_SIMILAR"], answer: 1, explanation: "Float equality is fuzzy due to precision." },
+                    { q: "How do you test for an exception?", options: ["EXPECT_TRY", "EXPECT_CATCH", "EXPECT_THROW(statement, type)", "ASSERT_EXCEPTION"], answer: 2, explanation: "Verifies that `statement` throws `type`." },
+                    { q: "How do you test that code does NOT throw?", options: ["EXPECT_NO_THROW(stmt)", "EXPECT_SAFE(stmt)", "ASSERT_CLEAN(stmt)", "TRY_CATCH(stmt)"], answer: 0, explanation: "Verifies the statement executes without exception." },
+                    { q: "Fixture classes must inherit from:", options: ["GTest::Fixture", "::testing::Test", "::testing::Fixture", "std::test"], answer: 1, explanation: "The base class is `::testing::Test`." },
+                    { q: "Which macro defines a test using a Fixture?", options: ["TEST", "TEST_F", "TEST_FIXTURE", "FIXTURE_TEST"], answer: 1, explanation: "TEST_F(FixtureClass, TestName)." },
+                    { q: "GTest creates a new instance of the fixture for:", options: ["The whole suite.", "Every single test.", "Every failed test.", "It never creates instances."], answer: 1, explanation: "Ensures isolation. Constructor/SetUp is called before EACH test." },
+                    { q: "Setup logic in a fixture goes in:", options: ["construct()", "SetUp()", "Start()", "Init()"], answer: 1, explanation: "`SetUp()` is the virtual method override." },
+                    { q: "Teardown logic goes in:", options: ["TearDown()", "End()", "Destruct()", "Clean()"], answer: 0, explanation: "`TearDown()` is the virtual method override." },
+                    { q: "To verify a program terminates (e.g. assert fail), use:", options: ["EXPECT_EXIT", "EXPECT_DEATH", "EXPECT_CRASH", "EXPECT_KILL"], answer: 1, explanation: "`EXPECT_DEATH(statement, regex)` checks for process termination." },
+                    { q: "Parameterized tests use which base class?", options: ["::testing::Test", "::testing::TestWithParam<T>", "::testing::Parameterized", "::testing::Template"], answer: 1, explanation: "Inherit from `TestWithParam<Type>`." },
+                    { q: "To get the parameter in a parameterized test, call:", options: ["GetParam()", "this->param", "fetch()", "input()"], answer: 0, explanation: "Returns the current parameter value." },
+                    { q: "Macro to instantiate parameterized tests:", options: ["RUN_TESTS", "INSTANTIATE_TEST_SUITE_P", "MAKE_PARAMS", "GENERATE_TESTS"], answer: 1, explanation: "Binds the test suite to a set of values." },
+                    { q: "Google Mock: Macro to define a mock method?", options: ["MOCK_METHOD", "DEFINE_MOCK", "MOCK_FUNC", "MAKE_MOCK"], answer: 0, explanation: "Modern syntax: `MOCK_METHOD(Ret, Name, (Args), (Specs))`." },
+                    { q: "How to specify a mock return value?", options: ["WillOnce(Return(val))", "Returns(val)", "SetResult(val)", "Output(val)"], answer: 0, explanation: "`.WillOnce(Return(val))`." },
+                    { q: "How to specify call count expectation?", options: [".Count(n)", ".Times(n)", ".Repeat(n)", ".Call(n)"], answer: 1, explanation: "`.Times(1)`, `.Times(AtLeast(1))`, etc." },
+                    { q: "Where does `EXPECT_CALL` go?", options: ["In the Assert phase.", "Before the code is exercised (Arrange).", "In TearDown.", "In the fixture constructor."], answer: 1, explanation: "Expectations must be set BEFORE the mock is called." },
+                    { q: "Recommended way to include GTest with CMake?", options: ["Git submodules.", "FetchContent.", "Manual download.", "apt-get install."], answer: 1, explanation: "FetchContent ensures ABI compatibility and build consistency." },
+                    { q: "To run a specific test filter from command line:", options: ["--run", "--gtest_filter", "--filter", "--select"], answer: 1, explanation: "e.g., `--gtest_filter=Suite.TestName`." },
+                    { q: "To repeat tests (check for flakiness):", options: ["--repeat", "--gtest_repeat=N", "--loop", "--cycle"], answer: 1, explanation: "Runs the tests N times." },
+                    { q: "If `ASSERT_EQ` fails:", options: ["The test continues.", "The test aborts immediately.", "The program crashes.", "A warning is logged."], answer: 1, explanation: "Fatal failure." },
+                    { q: "Custom failure messages can be added using:", options: ["printf", "cout", "<< operator", "message()"], answer: 2, explanation: "`EXPECT_EQ(a,b) << \"failure message\";`" },
+                    { q: "Mocking usually requires dependencies to be injected via:", options: ["Global variables", "Constructors (Dependency Injection)", "Hardcoding", "Singletons"], answer: 1, explanation: "DI allows you to pass the Mock object instead of the Real object." },
+                    { q: "For exact parameter matching in Mocks, use:", options: ["_", "Eq(val)", "Any()", "All()"], answer: 1, explanation: "Implicitly equals, or explicit `Eq()`." },
+                    { q: "Wildcard matcher (match anything) in GMock is:", options: ["*", "_", "Any", "?"], answer: 1, explanation: "`_` (underscore) matches any value." },
+                    { q: "When are mock expectations verified?", options: ["Immediately.", "Manually.", "Automatically when the mock is destructed.", "At start of test."], answer: 2, explanation: "GTest verifies expectations upon destruction." },
+                    { q: "Can you use `TEST` and `TEST_F` with the same suite name?", options: ["Yes.", "No.", "Only in C++20.", "Only on Linux."], answer: 1, explanation: "A suite name must be consistently either fixture-based or not." },
+                    { q: "Which principle does `FetchContent` support?", options: ["Repeatable builds.", "Fast execution.", "Self-validating.", "Timely."], answer: 0, explanation: "Ensures the build environment is consistent." },
+                    { q: "`EXPECT_NEAR` takes how many arguments?", options: ["2", "3 (val1, val2, tolerance)", "4", "1"], answer: 1, explanation: "Value 1, Value 2, and the absolute error tolerance." },
+                    { q: "If you want to mock a `const` method, you add:", options: ["(const, override)", "CONST", "READONLY", "NO_EDIT"], answer: 0, explanation: "In the 4th argument of `MOCK_METHOD`." },
+                    { q: "What is `NiceMock`?", options: ["A mock that passes even if it fails.", "A mock that ignores uninteresting calls (no warnings).", "A faster mock.", "A mock for UI."], answer: 1, explanation: "Suppresses warnings for uninteresting calls." },
+                    { q: "What is `StrictMock`?", options: ["Fails test if any unexpected call happens.", "Compiles slower.", "Only allows const methods.", "Removes exceptions."], answer: 0, explanation: "Treats unexpected calls as failures." },
+                    { q: "Can `EXPECT_CALL` be used on real objects?", options: ["Yes.", "No, only on Mocks.", "Sometimes.", "If virtual."], answer: 1, explanation: "Requires the object to be a Mock." },
+                    { q: "What does `enable_testing()` do in CMake?", options: ["Runs tests.", "Enables CTest integration.", "Downloads GTest.", "Compiles code."], answer: 1, explanation: "Prepares the build for `ctest`." },
+                    { q: "`gtest_discover_tests` is used to:", options: ["Find tests at runtime.", "Find tests at build time and register with CTest.", "Download GTest.", "List tests."], answer: 1, explanation: "Auto-discovery of tests for CTest." },
+                    { q: "EXPECT_PRED1 is used for:", options: ["Unary predicates.", "Binary predicates.", "Mocking.", "Strings."], answer: 0, explanation: "Custom predicate assertion with 1 argument." },
+                    { q: "What happens if a `TEST_F` does not define a body?", options: ["Compile error.", "Runtime error.", "Passes.", "Skipped."], answer: 0, explanation: "Macro syntax requires a body `{}`." },
+                    { q: "Can you mix ASSERT and EXPECT in one test?", options: ["Yes.", "No.", "Only in debug mode.", "Bad practice."], answer: 0, explanation: "Yes, use ASSERT for critical checks (like null ptr) and EXPECT for logic." },
+                    { q: "`::testing::Values(1, 2, 3)` is used in:", options: ["TEST_F", "INSTANTIATE_TEST_SUITE_P", "EXPECT_EQ", "MOCK_METHOD"], answer: 1, explanation: "Provides values for parameterized tests." },
+                    { q: "Does `SetUp()` run before or after the constructor?", options: ["Before.", "After.", "Parallel.", "Instead of."], answer: 1, explanation: "Constructor -> SetUp -> Test -> TearDown -> Destructor." },
+                    { q: "Is `EXPECT_EQ(val1, val2)` commutative?", options: ["Yes.", "No, first is expected, second is actual.", "No, first is actual.", "Depends on type."], answer: 1, explanation: "Convention: `EXPECT_EQ(expected, actual)`." },
+                    { q: "Does GTest support multithreaded tests?", options: ["Yes, thread-safe assertions.", "No.", "Only on Windows.", "Only with Pthreads."], answer: 0, explanation: "Assertions are thread-safe on systems with Pthreads." }
+                ]
+            },
+            "principles": {
+                title: "Testing Principles",
+                icon: "fa-book",
+                questions: [
+                    { q: "Unit Test Definition: Verifies a single unit of behavior, ...", options: ["slowly and integrated.", "quickly and in isolation.", "manually.", "with database."], answer: 1, explanation: "Fast + Isolated are key." },
+                    { q: "AAA stands for:", options: ["Arrange, Act, Assert", "Apply, Accept, Audit", "Allocate, Access, Apply", "Ask, Answer, Approve"], answer: 0, explanation: "Standard pattern for test body." },
+                    { q: "FIRST: F stands for:", options: ["Fast", "Functional", "Full", "Final"], answer: 0, explanation: "Tests must be fast." },
+                    { q: "FIRST: I stands for:", options: ["Integrated", "Immediate", "Isolated/Independent", "Intelligent"], answer: 2, explanation: "Tests should not depend on each other." },
+                    { q: "FIRST: R stands for:", options: ["Random", "Rapid", "Repeatable", "Robust"], answer: 2, explanation: "Deterministic results." },
+                    { q: "FIRST: S stands for:", options: ["Slow", "Self-Validating", "Simple", "Secure"], answer: 1, explanation: "Pass/Fail without manual inspection." },
+                    { q: "FIRST: T stands for:", options: ["Timely", "Technical", "Total", "True"], answer: 0, explanation: "Written with code (TDD)." },
+                    { q: "Coverage Metric: Formula?", options: ["Lines Executed / Total Lines", "Tests Passed / Total Tests", "Bugs Found / Total Bugs", "Files / Tests"], answer: 0, explanation: "Ratio of executed code." },
+                    { q: "Low coverage (<60%) indicates:", options: ["Good quality.", "Trouble (untested code).", "Too many tests.", "Fast code."], answer: 1, explanation: "Negative indicator." },
+                    { q: "High coverage indicates:", options: ["High quality.", "No bugs.", "Nothing definite (tests could be weak).", "Slow tests."], answer: 2, explanation: "High coverage is not a guarantee of quality." },
+                    { q: "Anti-Pattern: Multiple AAA sections in one test.", options: ["Good practice.", "Refactor into separate tests.", "Ignore it.", "Required for mocks."], answer: 1, explanation: "Indicates testing too many things." },
+                    { q: "Anti-Pattern: 'If' statements in tests.", options: ["Adds logic.", "Makes test conditional (bad).", "Required for loops.", "Good for coverage."], answer: 1, explanation: "Tests should be linear sequences." },
+                    { q: "Ideally, how long is the Act section?", options: ["1 line.", "10 lines.", "50 lines.", "0 lines."], answer: 0, explanation: "Single invocation of the behavior." },
+                    { q: "Attribute: 'Protection against Regressions'. Depends on:", options: ["Amount/Complexity of code executed.", "Number of files.", "Number of devs.", "Compiler version."], answer: 0, explanation: "More code covered = better regression protection." },
+                    { q: "Attribute: 'Resistance to Refactoring'. Measures:", options: ["Speed.", "Lack of False Positives.", "Cost.", "Coverage."], answer: 1, explanation: "Test shouldn't fail if behavior is preserved." },
+                    { q: "False Positive in testing is:", options: ["Test fails, code works.", "Test passes, code breaks.", "Test crashes.", "Code compiles."], answer: 0, explanation: "Usually due to coupling to implementation details." },
+                    { q: "To avoid False Positives, tests should verify:", options: ["Implementation details.", "Observable behavior.", "Private variables.", "Line numbers."], answer: 1, explanation: "Test 'what', not 'how'." },
+                    { q: "Attribute: 'Fast Feedback'. Why?", options: ["Developers wait less.", "Servers are cheap.", "Code is smaller.", "Managers like it."], answer: 0, explanation: "Encourages running tests frequently." },
+                    { q: "Attribute: 'Maintainability'. Two components:", options: ["Readability & Dependencies.", "Speed & Cost.", "Size & Color.", "Format & Style."], answer: 0, explanation: "Hard to understand + Hard to run (deps) = Low maintainability." },
+                    { q: "Integration Tests vs Unit Tests:", options: ["Unit = Isolated; Integration = Combined components.", "Unit = Slow; Integration = Fast.", "Unit = Manual; Integration = Auto.", "No difference."], answer: 0, explanation: "Integration checks interactions." },
+                    { q: "Code is a liability, not an asset.", options: ["True.", "False."], answer: 0, explanation: "More code = more bugs + maintenance." },
+                    { q: "Tests are code too.", options: ["True.", "False."], answer: 0, explanation: "They require maintenance and can have bugs." },
+                    { q: "What is a 'Unit' in unit testing?", options: ["A file.", "A class.", "A unit of behavior.", "A line."], answer: 2, explanation: "Can be one method or a cluster of classes working together." },
+                    { q: "Refactoring resistance is inversely proportional to:", options: ["Coupling to implementation.", "Speed.", "Coverage.", "Cost."], answer: 0, explanation: "More coupling = Less resistance." },
+                    { q: "Domain significance affects which attribute?", options: ["Regression protection.", "Speed.", "Formatting.", "Compilation."], answer: 0, explanation: "Testing critical domain logic > testing getters/setters." },
+                    { q: "Which is better: 100% coverage with assert(true) or 50% coverage with real assertions?", options: ["100%", "50%", "Both equal", "None"], answer: 1, explanation: "Assertions define value." },
+                    { q: "TDD stands for:", options: ["Test Driven Development", "Test During Deployment", "Total Data Drive", "Technical Design Doc"], answer: 0, explanation: "Write test first." },
+                    { q: "A test that fails intermittently is called:", options: ["Flaky.", "Solid.", "Regression.", "Unit."], answer: 0, explanation: "Undermines trust." },
+                    { q: "Code Coverage vs Branch Coverage:", options: ["Branch is stronger.", "Code is stronger.", "Same.", "Code is useless."], answer: 0, explanation: "Branch covers decision edges." },
+                    { q: "Using 'Sleep' in tests is:", options: ["Good.", "Bad (Flaky/Slow).", "Necessary.", "Standard."], answer: 1, explanation: "Avoid timing dependencies." },
+                    { q: "When a test fails, it should be:", options: ["Deleted.", "Easy to diagnose.", "Ignored.", "Commented out."], answer: 1, explanation: "Clear failure reason." },
+                    { q: "Setup code in Arrange should be:", options: ["Minimized.", "Maximized.", "Hidden.", "Duplicated."], answer: 0, explanation: "Only what's needed for the test." },
+                    { q: "What is SUT?", options: ["System Under Test", "Software Unit Test", "Single User Test", "Static Unit Test"], answer: 0, explanation: "The thing being tested." },
+                    { q: "If a test requires network access, it is:", options: ["Unit test.", "Integration test.", "Compiler test.", "Syntax test."], answer: 1, explanation: "External dependency." },
+                    { q: "Private methods should be tested:", options: ["Directly.", "Indirectly via public methods.", "Never.", "Using reflection."], answer: 1, explanation: "Testing private methods couples to implementation." },
+                    { q: "The 'Cost' of a test includes:", options: ["Writing, Reading, Maintaining.", "Just writing.", "Just running.", "Hardware."], answer: 0, explanation: "Total Cost of Ownership." },
+                    { q: "Mocking is useful for:", options: ["Isolation.", "Speed.", "Both.", "None."], answer: 2, explanation: "Isolates from slow deps." },
+                    { q: "An 'Invariant' is:", options: ["Something that must always be true.", "A variable.", "A constant.", "A failure."], answer: 0, explanation: "Tests verify invariants." },
+                    { q: "Refactoring tests is:", options: ["Necessary.", "Forbidden.", "Waste of time.", "Impossible."], answer: 0, explanation: "Keep tests clean." },
+                    { q: "Good naming in tests:", options: ["Describes behavior.", "Is short.", "Uses numbers.", "Is abstract."], answer: 0, explanation: "Should read like a spec." },
+                    { q: "A 'Regression' is:", options: ["A new bug in existing feature.", "A feature request.", "A speedup.", "A delete."], answer: 0, explanation: "Something that worked before stopped working." },
+                    { q: "Test suite structure should mirror:", options: ["Production code structure.", "File system.", "Nothing.", "Alphabet."], answer: 0, explanation: "Helps navigation." },
+                    { q: "Dependency Injection helps:", options: ["Testability.", "Speed.", "Graphics.", "None."], answer: 0, explanation: "Decouples creation from use." },
+                    { q: "Golden Rule of TDD:", options: ["Write test, watch fail, write code, refactor.", "Write code, write test.", "Refactor first.", "Test last."], answer: 0, explanation: "Red-Green-Refactor." },
+                    { q: "If a test is hard to write, the design is:", options: ["Likely bad (coupled).", "Good.", "Complex.", "Advanced."], answer: 0, explanation: "Test friction indicates design friction." }
+                ]
+            },
+            "dependencies": {
+                title: "Dependencies & Test Doubles",
+                icon: "fa-project-diagram",
+                questions: [
+                    { q: "External dependency challenge: 'Slowness'. Solution?", options: ["Test Double.", "Wait longer.", "Faster CPU.", "Delete test."], answer: 0, explanation: "Replace slow component." },
+                    { q: "External dependency challenge: 'Unreliable'. Solution?", options: ["Test Double.", "Retry loop.", "Ignore failure.", "Print error."], answer: 0, explanation: "Stub predictable responses." },
+                    { q: "Stub definition:", options: ["Emulates Incoming interactions (Canned answers).", "Verifies Outgoing.", "Real object.", "Null."], answer: 0, explanation: "Provides input to SUT." },
+                    { q: "Mock definition:", options: ["Emulates Incoming.", "Verifies Outgoing interactions.", "Real object.", "Null."], answer: 1, explanation: "Checks side effects." },
+                    { q: "Dummy definition:", options: ["Parameter filler (never used).", "Smart object.", "Database.", "Logic."], answer: 0, explanation: "Satisfies signature." },
+                    { q: "Fake definition:", options: ["Working implementation with shortcuts (e.g. In-memory DB).", "Broken code.", "Mock.", "Stub."], answer: 0, explanation: "Functional but not prod-ready." },
+                    { q: "Spy definition:", options: ["Records calls/info.", "Returns null.", "Throws error.", "Deletes data."], answer: 0, explanation: "Wraps object to track usage." },
+                    { q: "Command vs Query: Command...", options: ["Returns void, has side effect.", "Returns value, no side effect.", "Returns value, has side effect.", "Returns void, no side effect."], answer: 0, explanation: "Change state." },
+                    { q: "Command vs Query: Query...", options: ["Returns void, has side effect.", "Returns value, side-effect free.", "Returns value, has side effect.", "Returns void, no side effect."], answer: 1, explanation: "Return state." },
+                    { q: "Abstraction via Interfaces helps:", options: ["Swap real dep with mock.", "Run faster.", "Compile faster.", "Write less code."], answer: 0, explanation: "Polymorphism." },
+                    { q: "WireMock is used for:", options: ["HTTP API simulation.", "Database.", "File system.", "Memory."], answer: 0, explanation: "Fake API server." },
+                    { q: "In-Process dependency:", options: ["Memory/Classes.", "Database.", "API.", "File system."], answer: 0, explanation: "Fast, deterministic." },
+                    { q: "Out-of-Process dependency:", options: ["Database/File System.", "Variable.", "Loop.", "Struct."], answer: 0, explanation: "Slow, shared, mutable." },
+                    { q: "Shared dependency:", options: ["Accessible by multiple tests (e.g. static, DB).", "Local var.", "Private field.", "Temp."], answer: 0, explanation: "Causes interference." },
+                    { q: "Volatile dependency:", options: ["Nondeterministic (Time, Random).", "Constant.", "Read-only.", "Static."], answer: 0, explanation: "Hard to predict." },
+                    { q: "To test 'Time', you should:", options: ["Pass a Clock interface.", "Use system time.", "Wait.", "Sleep."], answer: 0, explanation: "Control time via stub." },
+                    { q: "Mocks are appropriate for:", options: ["Commands (Side effects).", "Queries.", "Calculations.", "Value objects."], answer: 0, explanation: "Verify the side effect happened." },
+                    { q: "Stubs are appropriate for:", options: ["Queries (Inputs).", "Commands.", "Side effects.", "Assertions."], answer: 0, explanation: "Provide data." },
+                    { q: "Mocking a Query is:", options: ["Overspecification (Bad).", "Good.", "Necessary.", "Standard."], answer: 0, explanation: "Just check the result, don't mock the internal call." },
+                    { q: "Public API:", options: ["Exposed methods.", "Private fields.", "Internal helpers.", "Comments."], answer: 0, explanation: "The contract." },
+                    { q: "Observable Behavior:", options: ["Outcome/State change.", "Implementation details.", "Loop counter.", "Variable names."], answer: 0, explanation: "What the user sees." },
+                    { q: "Leaky API:", options: ["Exposes implementation details.", "Hides details.", "Is secure.", "Is fast."], answer: 0, explanation: "Bad encapsulation." },
+                    { q: "Dependency Injection via Constructor:", options: ["Explicit dependency.", "Hidden.", "Hard to test.", "Global."], answer: 0, explanation: "Best for required deps." },
+                    { q: "Dependency Injection via Setter:", options: ["Optional dependency.", "Required.", "Immutable.", "Thread-safe."], answer: 0, explanation: "Can be changed later." },
+                    { q: "Adapter Pattern:", options: ["Wraps 3rd party lib.", "Copies code.", "Deletes code.", "Is slow."], answer: 0, explanation: "Standardizes interface." },
+                    { q: "Difference between Spy and Mock?", options: ["Spy wraps real logic, Mock is bare.", "Same.", "Spy is slow.", "Mock is slow."], answer: 0, explanation: "Spies often verify logic on real objects." },
+                    { q: "When to use a Fake?", options: ["DB integration tests.", "Unit tests.", "Never.", "Always."], answer: 0, explanation: "Fast DB replacement." },
+                    { q: "Is 'random()' a volatile dependency?", options: ["Yes.", "No.", "Sometimes.", "Never."], answer: 0, explanation: "Seed it or mock it." },
+                    { q: "Managed Dependency:", options: ["Only accessible by test.", "Shared.", "Global.", "Prod."], answer: 0, explanation: "Safe to use." },
+                    { q: "Unmanaged Dependency:", options: ["Shared/External (DB).", "Local.", "Private.", "Mock."], answer: 0, explanation: "Needs mocking/integration." },
+                    { q: "If you mock everything, you are testing:", options: ["Implementation details.", "Behavior.", "Integration.", "Performance."], answer: 0, explanation: "Brittle tests." },
+                    { q: "London School of TDD:", options: ["Uses mocks heavily.", "Uses real objects.", "No tests.", "Manual."], answer: 0, explanation: "Outside-In." },
+                    { q: "Chicago School of TDD:", options: ["Uses real objects (State verification).", "Uses mocks.", "No tests.", "Manual."], answer: 0, explanation: "Inside-Out." },
+                    { q: "Breaking dependency on File System:", options: ["Inject IFileSystem.", "Use string.", "Use int.", "Delete file."], answer: 0, explanation: "Mock the interface." },
+                    { q: "Breaking dependency on Database:", options: ["Repository Pattern.", "SQL.", "Tables.", "Columns."], answer: 0, explanation: "Mock the repo." },
+                    { q: "Can Stubs fail a test?", options: ["No, they just return data.", "Yes, via assert.", "Yes, via exception.", "Yes, via timeout."], answer: 0, explanation: "Mocks fail (verification), Stubs support." },
+                    { q: "Using Mocks for everything leads to:", options: ["Fragile tests.", "Robust tests.", "Fast tests.", "Slow tests."], answer: 0, explanation: "Coupled to interaction details." },
+                    { q: "Is 'Console.WriteLine' a dependency?", options: ["Yes (Side effect).", "No.", "Internal.", "Variable."], answer: 0, explanation: "Write to IOutput instead." },
+                    { q: "Mocks Aren't Stubs (Fowler Article):", options: ["True.", "False."], answer: 0, explanation: "Distinct concepts." },
+                    { q: "Setting up a Mock involves:", options: ["Expectations.", "Assertions.", "Compiling.", "Linking."], answer: 0, explanation: "Expecting calls." },
+                    { q: "Setting up a Stub involves:", options: ["Return values.", "Verification.", "Assertions.", "Errors."], answer: 0, explanation: "WillReturn()." },
+                    { q: "Verify phase applies to:", options: ["Mocks.", "Stubs.", "Dummies.", "Fakes."], answer: 0, explanation: "Did the call happen?" },
+                    { q: "Setup phase applies to:", options: ["Stubs (and Mocks).", "Asserts.", "Code.", "Files."], answer: 0, explanation: "Prime the double." }
+                ]
+            },
+            "design": {
+                title: "Testability & Design",
+                icon: "fa-pencil-ruler",
+                questions: [
+                    { q: "Iceberg Class:", options: ["Huge private, small public.", "Small private, huge public.", "All public.", "All private."], answer: 0, explanation: "Hard to test internals." },
+                    { q: "Iceberg Fix:", options: ["Extract Class.", "Make public.", "Delete.", "Comment."], answer: 0, explanation: "SRP: Move logic to new class." },
+                    { q: "Testing Pain: Difficult Setup -> Design Flaw?", options: ["Coupling.", "Cohesion.", "Speed.", "Size."], answer: 0, explanation: "Too many deps." },
+                    { q: "Testing Pain: State Leaks -> Design Flaw?", options: ["Global State/Singletons.", "Local variables.", "Constants.", "Parameters."], answer: 0, explanation: "Shared mutable state." },
+                    { q: "Testing Pain: Framework Frustration -> Design Flaw?", options: ["Logic mixed with Framework.", "Logic separate.", "No framework.", "Old framework."], answer: 0, explanation: "Code is locked in." },
+                    { q: "Testing Pain: Difficult Mocking -> Design Flaw?", options: ["Concrete dependency (No Interface).", "Interface.", "Injection.", "Small methods."], answer: 0, explanation: "Can't swap implementation." },
+                    { q: "Testing Pain: Hidden Inputs -> Design Flaw?", options: ["Encapsulation violation.", "Public fields.", "Getters.", "Setters."], answer: 0, explanation: "Reading global/static/file without declaring it." },
+                    { q: "Testing Pain: Unwieldy Parameters -> Design Flaw?", options: ["Too many responsibilities.", "SRP.", "Clean code.", "Good design."], answer: 0, explanation: "Simplify or group." },
+                    { q: "Testing Pain: Test Thrash -> Design Flaw?", options: ["Open/Closed violation.", "SRP.", "DRY.", "KISS."], answer: 0, explanation: "Ripple effects." },
+                    { q: "Specification Testing:", options: ["Black box (Requirements).", "White box.", "Grey box.", "Blue box."], answer: 0, explanation: "Ignore code, look at spec." },
+                    { q: "Structural Testing:", options: ["White box (Coverage).", "Black box.", "Manual.", "User."], answer: 0, explanation: "Look at code paths." },
+                    { q: "Boundary Testing:", options: ["Edges of input.", "Middle of input.", "Random.", "None."], answer: 0, explanation: "Off-by-one errors." },
+                    { q: "Line Coverage:", options: ["Lines hit.", "Branches hit.", "Paths hit.", "Files hit."], answer: 0, explanation: "Weakest structural metric." },
+                    { q: "Branch Coverage:", options: ["Decision edges (T/F).", "Lines.", "Paths.", "Files."], answer: 0, explanation: "Stronger than line." },
+                    { q: "Condition Coverage:", options: ["Individual boolean conditions.", "Whole if.", "Loop.", "Function."], answer: 0, explanation: "A and B in `if(A && B)`." },
+                    { q: "Path Coverage:", options: ["All execution paths.", "Lines.", "Branches.", "Files."], answer: 0, explanation: "Exponentially hard." },
+                    { q: "Property-Based Testing:", options: ["Random inputs checking properties.", "Fixed inputs.", "Manual.", "UI."], answer: 0, explanation: "Fuzzing constraints." },
+                    { q: "Designing for Testability: 1. Separate...", options: ["Infrastructure from Domain.", "Files.", "Lines.", "Tests."], answer: 0, explanation: "Hexagonal Architecture." },
+                    { q: "Designing for Testability: 2. Dependency...", options: ["Injection.", "Rejection.", "Creation.", "Deletion."], answer: 0, explanation: "Invert control." },
+                    { q: "Designing for Testability: 3. Make classes...", options: ["Observable.", "Hidden.", "Private.", "Static."], answer: 0, explanation: "Don't hide state." },
+                    { q: "Violation of Law of Demeter:", options: ["a.getB().getC().do()", "a.do()", "b.do()", "c.do()"], answer: 0, explanation: "Train wreck coupling." },
+                    { q: "Single Responsibility Principle:", options: ["One reason to change.", "One line.", "One file.", "One test."], answer: 0, explanation: "Cohesion." },
+                    { q: "Open/Closed Principle:", options: ["Open extension, Closed modification.", "Open mod, Closed ext.", "Open source.", "Closed source."], answer: 0, explanation: "Add features without changing old code." },
+                    { q: "Liskov Substitution Principle:", options: ["Subtypes usually substitutable.", "No inheritance.", "No interfaces.", "No polymorphism."], answer: 0, explanation: "Derived classes must honor base contract." },
+                    { q: "Interface Segregation:", options: ["Small specific interfaces.", "One huge interface.", "No interface.", "Abstract class."], answer: 0, explanation: "Don't force impl of unused methods." },
+                    { q: "Dependency Inversion:", options: ["Depend on abstractions.", "Depend on concretions.", "Depend on main.", "Depend on nothing."], answer: 0, explanation: "High level shouldn't depend on Low level." },
+                    { q: "Testability is a proxy for:", options: ["Good Design.", "Bad Design.", "Speed.", "Cost."], answer: 0, explanation: "Hard to test = Bad design." },
+                    { q: "Controllability:", options: ["Ability to control SUT state.", "Speed.", "Size.", "Color."], answer: 0, explanation: "Inputs/Deps." },
+                    { q: "Observability:", options: ["Ability to see SUT state.", "Speed.", "Size.", "Color."], answer: 0, explanation: "Outputs/State." },
+                    { q: "Constructor Injection vs Setter:", options: ["Constructor = Mandatory.", "Constructor = Optional.", "Setter = Mandatory.", "Same."], answer: 0, explanation: "Enforces invariant." },
+                    { q: "Global State makes tests:", options: ["Interdependent (Bad).", "Fast.", "Easy.", "Small."], answer: 0, explanation: "Spooky action at a distance." },
+                    { q: "Singleton Pattern:", options: ["Hinders testing.", "Helps testing.", "Neutral.", "Recommended."], answer: 0, explanation: "Global state in disguise." },
+                    { q: "Static methods are:", options: ["Hard to mock.", "Easy to mock.", "Polymorphic.", "Virtual."], answer: 0, explanation: "Bound at compile time." },
+                    { q: "Final/Sealed classes are:", options: ["Hard to proxy/mock.", "Easy.", "Good.", "Fast."], answer: 0, explanation: "Cannot inherit." },
+                    { q: "New operator in method:", options: ["Hard coupling.", "Injection.", "Good.", "Flexible."], answer: 0, explanation: "Factory/DI solves this." },
+                    { q: "Law of Demeter helps:", options: ["Mocking.", "Compiling.", "Typing.", "Saving."], answer: 0, explanation: "Reduces mock chains." },
+                    { q: "Domain Model should depend on:", options: ["Nothing (Pure).", "Database.", "UI.", "Framework."], answer: 0, explanation: "Core logic." },
+                    { q: "Infrastructure layer:", options: ["DB, File, Network.", "Logic.", "Tests.", "Mocks."], answer: 0, explanation: "Dirty details." },
+                    { q: "Adapter helps:", options: ["Testability of infrastructure.", "Logic.", "Speed.", "None."], answer: 0, explanation: "Wraps 3rd party." },
+                    { q: "Test code quality:", options: ["Same as production.", "Lower.", "Higher.", "Ignore."], answer: 0, explanation: "Maintainability." },
+                    { q: "Refactoring without tests:", options: ["Dangerous.", "Safe.", "Fast.", "Recommended."], answer: 0, explanation: "No safety net." },
+                    { q: "Legacy Code definition (Feathers):", options: ["Code without tests.", "Old code.", "Cobol.", "Slow code."], answer: 0, explanation: "Scary to change." },
+                    { q: "Sprout Method:", options: ["New code in new method.", "Rewrite.", "Delete.", "Inline."], answer: 0, explanation: "Legacy strategy." },
+                    { q: "Wrap Method:", options: ["Wrap old method with new logic.", "Delete.", "Rename.", "Move."], answer: 0, explanation: "Legacy strategy." }
+                ]
+            }
+        };
+
+        // ==========================================
+        // APP LOGIC
+        // ==========================================
+        let currentModuleId = null;
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let userAnswers = []; // track correct/wrong for score
+
+        function init() {
+            const list = document.getElementById('moduleList');
+            
+            for (const [key, module] of Object.entries(database)) {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <button class="module-btn" onclick="loadModule('${key}', this)">
+                        <span><i class="fa-solid ${module.icon}"></i> ${module.title}</span>
+                        <span class="score-pill" id="score-${key}">- / -</span>
+                    </button>
+                `;
+                list.appendChild(li);
+            }
+        }
+
+        function loadModule(moduleId, btnElement) {
+            // UI Updates
+            document.querySelectorAll('.module-btn').forEach(b => b.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+            
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('quizCard').classList.add('active');
+
+            // Logic Reset
+            currentModuleId = moduleId;
+            // Shuffle questions
+            currentQuestions = [...database[moduleId].questions].sort(() => 0.5 - Math.random());
+            currentIndex = 0;
+            userAnswers = new Array(currentQuestions.length).fill(null);
+            
+            updateScoreDisplay();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const qData = currentQuestions[currentIndex];
+            const modData = database[currentModuleId];
+
+            document.getElementById('moduleName').innerText = modData.title;
+            document.getElementById('progressText').innerText = `Question ${currentIndex + 1}/${currentQuestions.length}`;
+            
+            // Render Text
+            const qText = qData.q.replace(/`(.*?)`/g, '<code>$1</code>');
+            document.getElementById('questionText').innerHTML = qText;
+
+            // Render Options
+            const grid = document.getElementById('optionsGrid');
+            grid.innerHTML = '';
+            
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<div style="width:28px;height:28px;border:2px solid #cbd5e1;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-right:10px;font-size:14px;font-weight:bold;color:#cbd5e1;flex-shrink:0;">${String.fromCharCode(65+idx)}</div> <span>${opt}</span>`;
+                btn.onclick = () => handleAnswer(idx, btn, qData.answer);
+                grid.appendChild(btn);
+            });
+
+            // Reset state
+            document.getElementById('explanation').classList.remove('show');
+            document.getElementById('nextBtn').style.display = 'none';
+        }
+
+        function handleAnswer(selectedIndex, btn, correctIndex) {
+            // Disable all buttons
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => {
+                b.classList.add('disabled');
+                b.onclick = null;
+            });
+
+            // Reveal correctness
+            if (selectedIndex === correctIndex) {
+                btn.classList.add('correct');
+                btn.querySelector('div').style.borderColor = 'var(--success)';
+                btn.querySelector('div').style.color = 'var(--success)';
+                btn.querySelector('div').innerHTML = '<i class="fa-solid fa-check"></i>';
+                userAnswers[currentIndex] = true;
+            } else {
+                btn.classList.add('incorrect');
+                btn.querySelector('div').style.borderColor = 'var(--error)';
+                btn.querySelector('div').style.color = 'var(--error)';
+                btn.querySelector('div').innerHTML = '<i class="fa-solid fa-times"></i>';
+                
+                // Highlight correct one
+                const correctBtn = allBtns[correctIndex];
+                correctBtn.classList.add('correct');
+                correctBtn.querySelector('div').style.borderColor = 'var(--success)';
+                correctBtn.querySelector('div').style.color = 'var(--success)';
+                correctBtn.querySelector('div').innerHTML = '<i class="fa-solid fa-check"></i>';
+                userAnswers[currentIndex] = false;
+            }
+
+            // Show explanation
+            const expDiv = document.getElementById('explanation');
+            document.getElementById('explanationText').innerHTML = currentQuestions[currentIndex].explanation;
+            expDiv.classList.add('show');
+
+            // Show Next Button
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.style.display = 'block';
+            if (currentIndex === currentQuestions.length - 1) {
+                nextBtn.innerHTML = 'Finish Chapter <i class="fa-solid fa-flag-checkered"></i>';
+            } else {
+                nextBtn.innerHTML = 'Next Question <i class="fa-solid fa-arrow-right"></i>';
+            }
+
+            updateScoreDisplay();
+        }
+
+        function nextQuestion() {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                // End of chapter
+                const score = userAnswers.filter(a => a).length;
+                const total = userAnswers.length;
+                alert(`Chapter Complete!\nYour Score: ${score}/${total}\n\nSelect another chapter or click the same one to retry.`);
+                document.getElementById('quizCard').classList.remove('active');
+                document.getElementById('welcomeScreen').style.display = 'block';
+                document.querySelectorAll('.module-btn').forEach(b => b.classList.remove('active'));
+            }
+        }
+
+        function updateScoreDisplay() {
+            const score = userAnswers.filter(a => a === true).length;
+            const attempted = userAnswers.filter(a => a !== null).length;
+            const el = document.getElementById(`score-${currentModuleId}`);
+            if(el) el.innerText = `${score} / ${attempted}`;
+        }
+
+        // Init App
+        init();
+
+    </script>
+</body>
+</html>
